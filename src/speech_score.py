@@ -34,11 +34,15 @@ def tag_transcript(transcript: str) -> dict:
     return json.loads(resp.choices[0].message.content)
 
 def score_from_tags(t: dict) -> float:
-    # Transparent v1 scoring 
+    # Transparent v1 scoring (inverted: higher = higher risk)
     good = 0.4*t["clarity_0_1"] + 0.4*t["coherence_0_1"]
     bad  = 0.2*min(1.0, t["filler_ratio"]*3) + 0.2*min(1.0, t["repetition_0_1"])
     raw  = good - bad
-    return max(0.0, min(1.0, 0.5 + 0.5*raw))
+    base_score = max(0.0, min(1.0, 0.5 + 0.5*raw))
+    
+    # Invert: higher = higher risk
+    risk_score = 1.0 - base_score
+    return round(risk_score, 3)
 
 def score_speech(transcript: str) -> dict:
     tags = tag_transcript(transcript)
